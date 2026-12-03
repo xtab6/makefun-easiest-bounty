@@ -45,6 +45,10 @@ def main():
             handle.write(WORD)
             handle.flush()
             os.fsync(handle.fileno())
+        # mkstemp makes mode 0600; the grader reads /output as another
+        # user, so the entry must be world-readable (0644) before it
+        # is moved into place — otherwise "entry.txt is not readable".
+        os.chmod(tmp_path, 0o644)
         os.replace(tmp_path, ENTRY_PATH)
     except BaseException:
         try:
