@@ -11,7 +11,9 @@ on every run.
 """
 
 import os
+import shutil
 import sys
+import tempfile
 
 WORD = "borborygmus"
 OUTPUT_DIR = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
@@ -30,8 +32,6 @@ def clean_output_dir(path):
         if os.path.islink(target) or os.path.isfile(target):
             os.remove(target)
         elif os.path.isdir(target):
-            import shutil
-
             shutil.rmtree(target)
 
 
@@ -39,8 +39,6 @@ def main():
     clean_output_dir(OUTPUT_DIR)
     # Write atomically: a crash or kill mid-write must never leave a
     # half-written entry.txt behind for the grader to read.
-    import tempfile
-
     fd, tmp_path = tempfile.mkstemp(dir=OUTPUT_DIR, prefix=".entry-", suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
@@ -64,7 +62,7 @@ def main():
     if text != text.strip() or any(ch.isspace() for ch in text):
         print("entry must be exactly one word, no whitespace", file=sys.stderr)
         return 1
-    if any(ord(ch) < 0x20 and ch not in "\t\n\r" for ch in text):
+    if any(ord(ch) < 0x20 for ch in text):
         print("entry holds a control character", file=sys.stderr)
         return 1
     if raw != WORD.encode("utf-8"):
