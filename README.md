@@ -17,7 +17,7 @@ cat /tmp/out/entry.txt
 
 ## How it works
 
-`main.py` (Python 3, stdlib only, deterministic, no network) cleans only the contents of the output directory, writes `borborygmus` (no trailing newline), then verifies by reading it back: UTF-8, 1–280 characters, not only white space, a single word with no whitespace at all, byte-identical to the chosen word. Exit 0 on success.
+`main.py` (Python 3, stdlib only, deterministic, no network) cleans only the contents of the output directory, writes `borborygmus` atomically (temp file + `os.replace` + fsync, no trailing newline), then verifies by reading it back: UTF-8, 1–280 characters, not only white space, a single word with no whitespace at all, no control characters, byte-identical to the chosen word. Exit 0 on success.
 
 ---
 

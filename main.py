@@ -37,8 +37,23 @@ def clean_output_dir(path):
 
 def main():
     clean_output_dir(OUTPUT_DIR)
-    with open(ENTRY_PATH, "w", encoding="utf-8", newline="") as handle:
-        handle.write(WORD)
+    # Write atomically: a crash or kill mid-write must never leave a
+    # half-written entry.txt behind for the grader to read.
+    import tempfile
+
+    fd, tmp_path = tempfile.mkstemp(dir=OUTPUT_DIR, prefix=".entry-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
+            handle.write(WORD)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_path, ENTRY_PATH)
+    except BaseException:
+        try:
+            os.remove(tmp_path)
+        except OSError:
+            pass
+        raise
 
     with open(ENTRY_PATH, "rb") as handle:
         raw = handle.read()
@@ -48,6 +63,9 @@ def main():
         return 1
     if text != text.strip() or any(ch.isspace() for ch in text):
         print("entry must be exactly one word, no whitespace", file=sys.stderr)
+        return 1
+    if any(ord(ch) < 0x20 and ch not in "\t\n\r" for ch in text):
+        print("entry holds a control character", file=sys.stderr)
         return 1
     if raw != WORD.encode("utf-8"):
         print("entry bytes differ from the chosen word", file=sys.stderr)
